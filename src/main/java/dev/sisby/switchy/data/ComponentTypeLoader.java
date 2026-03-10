@@ -17,7 +17,7 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 
@@ -35,32 +35,32 @@ public class ComponentTypeLoader extends SimpleJsonResourceReloadListener<JsonEl
 	}
 
 	@Override
-	protected void apply(Map<ResourceLocation, JsonElement> prepared, ResourceManager manager, ProfilerFiller profiler) {
+	protected void apply(Map<Identifier, JsonElement> prepared, ResourceManager manager, ProfilerFiller profiler) {
 		SwitchyComponentTypes types = new SwitchyComponentTypes();
-		for (ResourceLocation id : SwitchyComponentTypes.getStatic().keys()) { // re-apply static types e.g. NAME
+		for (Identifier id : SwitchyComponentTypes.getStatic().keys()) { // re-apply static types e.g. NAME
 			types.register(id, i -> SwitchyComponentTypes.getStatic().get(id));
 		}
-		for (ResourceLocation id : prepared.keySet()) {
+		for (Identifier id : prepared.keySet()) {
 			EditableComponentType type = GSON.fromJson(prepared.get(id), EditableComponentType.class);
 			if (!type.enabled()) continue;
-			Codec<?> codec = SwitchyComponentTypes.CODECS.get(type.codec != null && SwitchyComponentTypes.CODECS.containsKey(ResourceLocation.tryParse(type.codec)) ? ResourceLocation.tryParse(type.codec) : ResourceLocation.tryParse("nbt"));
+			Codec<?> codec = SwitchyComponentTypes.CODECS.get(type.codec != null && SwitchyComponentTypes.CODECS.containsKey(Identifier.tryParse(type.codec)) ? Identifier.tryParse(type.codec) : Identifier.tryParse("nbt"));
 			registerDataType(types, codec, id, type);
 		}
 		SwitchyComponentTypes.setInstance(types);
 		Switchy.LOGGER.info("[Switchy] Initialized {} component types: {}", types.keys().size(), types.keys().stream().sorted().toList());
 	}
 
-	public static <T> void registerDataType(SwitchyComponentTypes types, Codec<T> codec, ResourceLocation id, EditableComponentType type) {
-		SwitchyComponentType.TextProvider<T> provider = type.preview == null ? null : (SwitchyComponentType.TextProvider<T>) SwitchyComponentTypes.TEXT_PROVIDERS.get(ResourceLocation.tryParse(type.preview));
-		SwitchyComponentType.ArgumentEditor<T> editor = type.editor == null ? null : (SwitchyComponentType.ArgumentEditor<T>) SwitchyComponentTypes.ARGUMENT_EDITORS.get(ResourceLocation.tryParse(type.editor));
-		SwitchyComponentType.EmptyChecker<T> checker = type.emptyChecker == null ? null : (SwitchyComponentType.EmptyChecker<T>) SwitchyComponentTypes.EMPTY_CHECKERS.get(ResourceLocation.tryParse(type.emptyChecker));
+	public static <T> void registerDataType(SwitchyComponentTypes types, Codec<T> codec, Identifier id, EditableComponentType type) {
+		SwitchyComponentType.TextProvider<T> provider = type.preview == null ? null : (SwitchyComponentType.TextProvider<T>) SwitchyComponentTypes.TEXT_PROVIDERS.get(Identifier.tryParse(type.preview));
+		SwitchyComponentType.ArgumentEditor<T> editor = type.editor == null ? null : (SwitchyComponentType.ArgumentEditor<T>) SwitchyComponentTypes.ARGUMENT_EDITORS.get(Identifier.tryParse(type.editor));
+		SwitchyComponentType.EmptyChecker<T> checker = type.emptyChecker == null ? null : (SwitchyComponentType.EmptyChecker<T>) SwitchyComponentTypes.EMPTY_CHECKERS.get(Identifier.tryParse(type.emptyChecker));
 		SwitchyComponentType.Initializer<T> initializer;
 		if (type.defaultValue == null) {
 			initializer = (nbt, player, pId) -> null;
 		} else if (type.defaultValue.toString().equals("\"$copy\"")) { // lazy
 			initializer = null;
 		} else if (type.defaultValue.isJsonPrimitive() && type.defaultValue.getAsJsonPrimitive().isString() && type.defaultValue.getAsJsonPrimitive().getAsString().startsWith("$")) {
-			initializer = (SwitchyComponentType.Initializer<T>) SwitchyComponentTypes.INITIALIZERS.get(ResourceLocation.tryParse(type.defaultValue.getAsString().substring(1)));
+			initializer = (SwitchyComponentType.Initializer<T>) SwitchyComponentTypes.INITIALIZERS.get(Identifier.tryParse(type.defaultValue.getAsString().substring(1)));
 		} else {
 			T defaultValue = codec.parse(JsonOps.INSTANCE, type.defaultValue).getOrThrow();
 			initializer = (nbt, player, pId) -> defaultValue;
@@ -127,7 +127,7 @@ public class ComponentTypeLoader extends SimpleJsonResourceReloadListener<JsonEl
 				.textProvider(prefixedPreviewer)
 				.argumentEditor(editor)
 				.emptyChecker(finalChecker)
-				.group(type.group == null ? null : ResourceLocation.tryParse(type.group))
+				.group(type.group == null ? null : Identifier.tryParse(type.group))
 				.hidden(type.hidden != null && type.hidden)
 				.importable(type.importable != null && type.importable)
 				.previewPriority(type.priority == null ? 0 : type.priority)
@@ -139,7 +139,7 @@ public class ComponentTypeLoader extends SimpleJsonResourceReloadListener<JsonEl
 	}
 
 	@Override
-	public ResourceLocation getFabricId() {
+	public Identifier getFabricId() {
 		return Switchy.id(PATH);
 	}
 }

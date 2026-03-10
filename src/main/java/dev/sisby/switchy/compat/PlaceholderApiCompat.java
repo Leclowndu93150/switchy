@@ -4,10 +4,10 @@ import eu.pb4.placeholders.api.PlaceholderContext;
 import eu.pb4.placeholders.api.Placeholders;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class PlaceholderApiCompat {
-	public static final ResourceLocation CHAT_HEADS = ResourceLocation.fromNamespaceAndPath("chatheads", "player");
+	public static final Identifier CHAT_HEADS = Identifier.fromNamespaceAndPath("chatheads", "player");
 
 	public static boolean hasHeads() {
 		return Placeholders.getPlaceholders().containsKey(CHAT_HEADS);

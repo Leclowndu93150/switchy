@@ -21,7 +21,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +34,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 public interface SwitchyComponentType<T> extends TypeRegistry.Type {
-	static <T> SwitchyComponentType.Builder<T> builder(@NotNull ResourceLocation id, @NotNull Codec<T> codec) {
+	static <T> SwitchyComponentType.Builder<T> builder(@NotNull Identifier id, @NotNull Codec<T> codec) {
 		return new SwitchyComponentType.Builder<>(id, codec);
 	}
 
@@ -56,7 +56,7 @@ public interface SwitchyComponentType<T> extends TypeRegistry.Type {
 
 	@Nullable ArgumentEditor<T> argumentEditor();
 
-	@Nullable ResourceLocation group();
+	@Nullable Identifier group();
 
 	boolean hidden();
 
@@ -252,7 +252,7 @@ public interface SwitchyComponentType<T> extends TypeRegistry.Type {
 	}
 
 	record SimpleSwitchyComponentType<T>(
-		ResourceLocation id,
+		Identifier id,
 		@Nullable Codec<T> codec,
 		@Nullable Initializer<T> initializer,
 		@Nullable NbtReader<T> nbtReader,
@@ -262,7 +262,7 @@ public interface SwitchyComponentType<T> extends TypeRegistry.Type {
 		@Nullable EmptyChecker<T> emptyChecker,
 		@Nullable TextProvider<T> textProvider,
 		@Nullable ArgumentEditor<T> argumentEditor,
-		@Nullable ResourceLocation group,
+		@Nullable Identifier group,
 		boolean hidden,
 		boolean importable,
 		int previewPriority
@@ -274,7 +274,7 @@ public interface SwitchyComponentType<T> extends TypeRegistry.Type {
 	}
 
 	class Builder<T> {
-		private final @NotNull ResourceLocation id;
+		private final @NotNull Identifier id;
 		private final @NotNull Codec<T> codec;
 		private @Nullable Initializer<T> initializer;
 		private @Nullable NbtReader<T> nbtReader;
@@ -284,12 +284,12 @@ public interface SwitchyComponentType<T> extends TypeRegistry.Type {
 		private @Nullable EmptyChecker<T> emptyChecker;
 		private @Nullable TextProvider<T> textProvider;
 		private @Nullable ArgumentEditor<T> argumentEditor;
-		private @Nullable ResourceLocation group;
+		private @Nullable Identifier group;
 		private boolean hidden = false;
 		private boolean importable = false;
 		private int previewPriority = 0;
 
-		public Builder(@NotNull ResourceLocation id, @NotNull Codec<T> codec) {
+		public Builder(@NotNull Identifier id, @NotNull Codec<T> codec) {
 			this.id = id;
 			this.codec = codec;
 		}
@@ -332,7 +332,7 @@ public interface SwitchyComponentType<T> extends TypeRegistry.Type {
 			return this;
 		}
 
-		public Builder<T> group(@Nullable ResourceLocation group) {
+		public Builder<T> group(@Nullable Identifier group) {
 			this.group = group;
 			return this;
 		}

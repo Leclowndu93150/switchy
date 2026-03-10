@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,8 +28,8 @@ public class Switchy implements ModInitializer {
 	public static final boolean STYLED_CHAT = FabricLoader.getInstance().isModLoaded("styledchat");
 	public static final boolean PLACEHOLDER_API = FabricLoader.getInstance().isModLoaded("placeholder-api");
 
-	public static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(ID, path);
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(ID, path);
 	}
 
 	@Override

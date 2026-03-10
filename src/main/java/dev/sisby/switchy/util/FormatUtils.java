@@ -23,7 +23,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.NonNullList;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.text.WordUtils;
@@ -78,7 +78,7 @@ public class FormatUtils {
 		} else if (element instanceof NumericTag number) {
 			return Component.empty().append(Component.literal(NumberFormat.getNumberInstance(Locale.ROOT).format(number.doubleValue())));
 		} else if (element instanceof StringTag string) {
-			ResourceLocation id = ResourceLocation.tryParse(string.value());
+			Identifier id = Identifier.tryParse(string.value());
 			if (id != null) {
 				return Component.literal(id.getPath()).withStyle(s -> s.withHoverEvent(new HoverEvent.ShowText(Component.literal(id.toString()))));
 			}

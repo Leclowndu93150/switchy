@@ -29,8 +29,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.Util;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.ReportedException;
@@ -198,7 +198,7 @@ public class SwitchyPlayerData {
 		return true;
 	}
 
-	private static final Map<ResourceLocation, Pair<String, String>> LEGACY_RECOVERIES = Map.ofEntries(
+	private static final Map<Identifier, Pair<String, String>> LEGACY_RECOVERIES = Map.ofEntries(
 		Map.entry(SwitchyComponentTypes.INVENTORY, Pair.of("switchy_inventories:inventories", "inventory")),
 		Map.entry(SwitchyComponentTypes.ENDER_CHEST, Pair.of("switchy_inventories:ender_chests", "inventory")),
 		Map.entry(SwitchyComponentTypes.LEVEL, Pair.of("switchy_inventories:experience", "experienceLevel")),
@@ -240,7 +240,7 @@ public class SwitchyPlayerData {
 		CompoundTag presets = legacyData.getCompoundOrEmpty("list");
 		boolean containsDefault = false;
 		int recovered = 0;
-		Set<ResourceLocation> skippedTypeIds = new HashSet<>();
+		Set<Identifier> skippedTypeIds = new HashSet<>();
 		for (String id : presets.keySet()) {
 			// make sure every related profile exists
 			SwitchyProfile profile = getOrCreateProfile(id.toLowerCase(), player);
@@ -248,7 +248,7 @@ public class SwitchyPlayerData {
 			try { // try copy precious data for each
 				CompoundTag modules = presets.getCompoundOrEmpty(id);
 				// simple cases
-				for (ResourceLocation typeId : LEGACY_RECOVERIES.keySet()) {
+				for (Identifier typeId : LEGACY_RECOVERIES.keySet()) {
 					SwitchyComponentType<?> type = SwitchyComponentTypes.instance().get(typeId);
 					CompoundTag moduleCompound = modules.getCompoundOrEmpty(LEGACY_RECOVERIES.get(typeId).getFirst());
 					if (type == null /* || moduleCompound == null */) continue;
@@ -324,9 +324,9 @@ public class SwitchyPlayerData {
 
 	public void validate(ServerPlayer self, CompoundTag nbt) {
 		boolean migrateLegacyEquipment = hasComponent(SwitchyComponentTypes.INVENTORY) && !hasComponent(SwitchyComponentTypes.EQUIPMENT);
-		Set<ResourceLocation> groupsChecked = new HashSet<>();
+		Set<Identifier> groupsChecked = new HashSet<>();
 		for (SwitchyComponentType<?> type : new HashSet<>(componentTypes)) {
-			ResourceLocation group = type.group();
+			Identifier group = type.group();
 			if (group != null && !groupsChecked.contains(group)) {
 				groupsChecked.add(group);
 				for (SwitchyComponentType<?> otherType : SwitchyComponentTypes.instance().values()) {
@@ -342,7 +342,7 @@ public class SwitchyPlayerData {
 		}
 	}
 
-	private boolean hasComponent(ResourceLocation id) {
+	private boolean hasComponent(Identifier id) {
 		return componentTypes.stream().anyMatch(type -> type.id().equals(id));
 	}
 

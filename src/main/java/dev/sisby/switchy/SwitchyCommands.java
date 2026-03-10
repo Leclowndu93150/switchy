@@ -29,7 +29,7 @@ import dev.sisby.switchy.util.TypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
@@ -46,7 +46,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStreamReader;
@@ -143,7 +143,7 @@ public class SwitchyCommands {
 	}
 
 	private static int components(String input, ServerPlayer player, SwitchyPlayerData data, Consumer<Component> feedback) {
-		Map<ResourceLocation, List<SwitchyComponentType<?>>> grouped = SwitchyComponentTypes.grouped(SwitchyComponentTypes.instance().values());
+		Map<Identifier, List<SwitchyComponentType<?>>> grouped = SwitchyComponentTypes.grouped(SwitchyComponentTypes.instance().values());
 		long numEnabled = grouped.values().stream().filter(g -> data.componentSet().contains(g.get(0))).count();
 		feedback.accept(prefix()
 			.append(Component.literal("you're switching ").withStyle(ChatFormatting.GRAY))
@@ -548,7 +548,7 @@ public class SwitchyCommands {
 		}
 	}
 
-	private static int enableComponent(ServerPlayer player, SwitchyPlayerData data, Consumer<Component> feedback, ResourceLocation id) {
+	private static int enableComponent(ServerPlayer player, SwitchyPlayerData data, Consumer<Component> feedback, Identifier id) {
 		Set<SwitchyComponentType<?>> types = SwitchyComponentTypes.instance().values().stream().filter(t -> id.equals(t.group())).collect(Collectors.toSet());
 		if (types.isEmpty() && SwitchyComponentTypes.instance().contains(id) && SwitchyComponentTypes.instance().get(id).group() == null) types.add(SwitchyComponentTypes.instance().get(id));
 		if (types.isEmpty()) {
@@ -569,7 +569,7 @@ public class SwitchyCommands {
 		return changed;
 	}
 
-	private static int disableComponent(ServerPlayer player, SwitchyPlayerData data, Consumer<Component> feedback, ResourceLocation id) {
+	private static int disableComponent(ServerPlayer player, SwitchyPlayerData data, Consumer<Component> feedback, Identifier id) {
 		Set<SwitchyComponentType<?>> types = SwitchyComponentTypes.instance().values().stream().filter(t -> id.equals(t.group())).collect(Collectors.toSet());
 		if (types.isEmpty() && SwitchyComponentTypes.instance().contains(id) && SwitchyComponentTypes.instance().get(id).group() == null) types.add(SwitchyComponentTypes.instance().get(id));
 		if (types.isEmpty()) {
@@ -657,12 +657,12 @@ public class SwitchyCommands {
 				.then(Commands.literal("components")
 					.then(Commands.literal("disable")
 						.then(groupedComponent(true)
-							.executes(c -> execute(c, (i, p, d, f) -> disableComponent(p, d, f, c.getArgument("component", ResourceLocation.class))))
+							.executes(c -> execute(c, (i, p, d, f) -> disableComponent(p, d, f, c.getArgument("component", Identifier.class))))
 						)
 					)
 					.then(Commands.literal("enable")
 						.then(groupedComponent(false)
-							.executes(c -> execute(c, (i, p, d, f) -> enableComponent(p, d, f, c.getArgument("component", ResourceLocation.class))))
+							.executes(c -> execute(c, (i, p, d, f) -> enableComponent(p, d, f, c.getArgument("component", Identifier.class))))
 						)
 					)
 					.executes(c -> execute(c, SwitchyCommands::components))
@@ -676,14 +676,14 @@ public class SwitchyCommands {
 			(Iterable<String>) map(c, (i, p, d, f) -> (includeCurrent ? d.keySet() : Sets.difference(d.keySet(), Set.of(d.current()))).stream().map(StringArgumentType::escapeIfRequired).toList(), false), b));
 	}
 
-	private static RequiredArgumentBuilder<CommandSourceStack, ResourceLocation> groupedComponent(Boolean enabled) {
-		return Commands.argument("component", ResourceLocationArgument.id()).suggests((c, b) -> SharedSuggestionProvider.suggestResource(
-			(Iterable<ResourceLocation>) map(c, (i, p, d, f) -> SwitchyComponentTypes.instance().values().stream().filter(t -> enabled == null || (!enabled ^ d.componentSet().contains(t))).map(t -> Objects.requireNonNullElse(t.group(), t.id())).distinct().toList(), false), b));
+	private static RequiredArgumentBuilder<CommandSourceStack, Identifier> groupedComponent(Boolean enabled) {
+		return Commands.argument("component", IdentifierArgument.id()).suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+			(Iterable<Identifier>) map(c, (i, p, d, f) -> SwitchyComponentTypes.instance().values().stream().filter(t -> enabled == null || (!enabled ^ d.componentSet().contains(t))).map(t -> Objects.requireNonNullElse(t.group(), t.id())).distinct().toList(), false), b));
 	}
 
-	private static RequiredArgumentBuilder<CommandSourceStack, ResourceLocation> component(Boolean enabled) {
-		return Commands.argument("component", ResourceLocationArgument.id()).suggests((c, b) -> SharedSuggestionProvider.suggestResource(
-			(Iterable<ResourceLocation>) map(c, (i, p, d, f) -> SwitchyComponentTypes.instance().values().stream().filter(t -> enabled == null || (!enabled ^ d.componentSet().contains(t))).map(TypeRegistry.Type::id).toList(), false), b));
+	private static RequiredArgumentBuilder<CommandSourceStack, Identifier> component(Boolean enabled) {
+		return Commands.argument("component", IdentifierArgument.id()).suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+			(Iterable<Identifier>) map(c, (i, p, d, f) -> SwitchyComponentTypes.instance().values().stream().filter(t -> enabled == null || (!enabled ^ d.componentSet().contains(t))).map(TypeRegistry.Type::id).toList(), false), b));
 	}
 
 	public static MutableComponent prefix() {
