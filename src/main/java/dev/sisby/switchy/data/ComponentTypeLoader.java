@@ -10,55 +10,57 @@ import com.mojang.serialization.JsonOps;
 import dev.sisby.switchy.Switchy;
 import dev.sisby.switchy.util.FormatUtils;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
-import net.minecraft.command.argument.NbtPathArgumentType;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.resource.JsonDataLoader;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.profiler.Profiler;
+import net.minecraft.commands.arguments.NbtPathArgument;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public class ComponentTypeLoader extends JsonDataLoader implements IdentifiableResourceReloadListener {
+public class ComponentTypeLoader extends SimpleJsonResourceReloadListener<JsonElement> implements IdentifiableResourceReloadListener {
 	public static final String PATH = "switchy_components";
 	public static final Gson GSON = new Gson();
 	public record EditableComponentType(boolean enabled, String codec, String path, String preview, String prefix, String editor, String emptyChecker, String group, @SerializedName("default") JsonElement defaultValue, Boolean hidden, Boolean importable, Integer priority) { }
 
 	public ComponentTypeLoader() {
-		super(GSON, PATH);
+		super(ExtraCodecs.JSON, FileToIdConverter.json(PATH));
 	}
 
 	@Override
-	protected void apply(Map<Identifier, JsonElement> prepared, ResourceManager manager, Profiler profiler) {
+	protected void apply(Map<ResourceLocation, JsonElement> prepared, ResourceManager manager, ProfilerFiller profiler) {
 		SwitchyComponentTypes types = new SwitchyComponentTypes();
-		for (Identifier id : SwitchyComponentTypes.getStatic().keys()) { // re-apply static types e.g. NAME
+		for (ResourceLocation id : SwitchyComponentTypes.getStatic().keys()) { // re-apply static types e.g. NAME
 			types.register(id, i -> SwitchyComponentTypes.getStatic().get(id));
 		}
-		for (Identifier id : prepared.keySet()) {
+		for (ResourceLocation id : prepared.keySet()) {
 			EditableComponentType type = GSON.fromJson(prepared.get(id), EditableComponentType.class);
 			if (!type.enabled()) continue;
-			Codec<?> codec = SwitchyComponentTypes.CODECS.get(type.codec != null && SwitchyComponentTypes.CODECS.containsKey(Identifier.tryParse(type.codec)) ? Identifier.tryParse(type.codec) : Identifier.tryParse("nbt"));
+			Codec<?> codec = SwitchyComponentTypes.CODECS.get(type.codec != null && SwitchyComponentTypes.CODECS.containsKey(ResourceLocation.tryParse(type.codec)) ? ResourceLocation.tryParse(type.codec) : ResourceLocation.tryParse("nbt"));
 			registerDataType(types, codec, id, type);
 		}
 		SwitchyComponentTypes.setInstance(types);
 		Switchy.LOGGER.info("[Switchy] Initialized {} component types: {}", types.keys().size(), types.keys().stream().sorted().toList());
 	}
 
-	public static <T> void registerDataType(SwitchyComponentTypes types, Codec<T> codec, Identifier id, EditableComponentType type) {
-		SwitchyComponentType.TextProvider<T> provider = type.preview == null ? null : (SwitchyComponentType.TextProvider<T>) SwitchyComponentTypes.TEXT_PROVIDERS.get(Identifier.tryParse(type.preview));
-		SwitchyComponentType.ArgumentEditor<T> editor = type.editor == null ? null : (SwitchyComponentType.ArgumentEditor<T>) SwitchyComponentTypes.ARGUMENT_EDITORS.get(Identifier.tryParse(type.editor));
-		SwitchyComponentType.EmptyChecker<T> checker = type.emptyChecker == null ? null : (SwitchyComponentType.EmptyChecker<T>) SwitchyComponentTypes.EMPTY_CHECKERS.get(Identifier.tryParse(type.emptyChecker));
+	public static <T> void registerDataType(SwitchyComponentTypes types, Codec<T> codec, ResourceLocation id, EditableComponentType type) {
+		SwitchyComponentType.TextProvider<T> provider = type.preview == null ? null : (SwitchyComponentType.TextProvider<T>) SwitchyComponentTypes.TEXT_PROVIDERS.get(ResourceLocation.tryParse(type.preview));
+		SwitchyComponentType.ArgumentEditor<T> editor = type.editor == null ? null : (SwitchyComponentType.ArgumentEditor<T>) SwitchyComponentTypes.ARGUMENT_EDITORS.get(ResourceLocation.tryParse(type.editor));
+		SwitchyComponentType.EmptyChecker<T> checker = type.emptyChecker == null ? null : (SwitchyComponentType.EmptyChecker<T>) SwitchyComponentTypes.EMPTY_CHECKERS.get(ResourceLocation.tryParse(type.emptyChecker));
 		SwitchyComponentType.Initializer<T> initializer;
 		if (type.defaultValue == null) {
 			initializer = (nbt, player, pId) -> null;
 		} else if (type.defaultValue.toString().equals("\"$copy\"")) { // lazy
 			initializer = null;
 		} else if (type.defaultValue.isJsonPrimitive() && type.defaultValue.getAsJsonPrimitive().isString() && type.defaultValue.getAsJsonPrimitive().getAsString().startsWith("$")) {
-			initializer = (SwitchyComponentType.Initializer<T>) SwitchyComponentTypes.INITIALIZERS.get(Identifier.tryParse(type.defaultValue.getAsString().substring(1)));
+			initializer = (SwitchyComponentType.Initializer<T>) SwitchyComponentTypes.INITIALIZERS.get(ResourceLocation.tryParse(type.defaultValue.getAsString().substring(1)));
 		} else {
 			T defaultValue = codec.parse(JsonOps.INSTANCE, type.defaultValue).getOrThrow();
 			initializer = (nbt, player, pId) -> defaultValue;
@@ -72,11 +74,11 @@ public class ComponentTypeLoader extends JsonDataLoader implements IdentifiableR
 						nbtPath = nbtPath.substring(1);
 						decompositions++;
 					}
-					NbtPathArgumentType.NbtPath previewPath = NbtPathArgumentType.nbtPath().parse(new StringReader(nbtPath));
+					NbtPathArgument.NbtPath previewPath = NbtPathArgument.nbtPath().parse(new StringReader(nbtPath));
 					int finalDecompositions = decompositions;
 					provider = (server, v) -> {
 						try {
-							NbtElement element = (NbtElement) v;
+							Tag element = (Tag) v;
 							int decomposed = 0;
 							while (decomposed < finalDecompositions) {
 								element = FormatUtils.decompose(element);
@@ -88,7 +90,7 @@ public class ComponentTypeLoader extends JsonDataLoader implements IdentifiableR
 						}
 					};
 				} else {
-					provider = (server, v) -> Text.literal(Objects.toString(v));
+					provider = (server, v) -> Component.literal(Objects.toString(v));
 				}
 			}
 			if (checker == null) {
@@ -99,11 +101,11 @@ public class ComponentTypeLoader extends JsonDataLoader implements IdentifiableR
 						nbtPath = nbtPath.substring(1);
 						decompositions++;
 					}
-					NbtPathArgumentType.NbtPath checkerPath = NbtPathArgumentType.nbtPath().parse(new StringReader(nbtPath));
+					NbtPathArgument.NbtPath checkerPath = NbtPathArgument.nbtPath().parse(new StringReader(nbtPath));
 					int finalDecompositions = decompositions;
 					checker = v -> {
 						try {
-							NbtElement element = (NbtElement) v;
+							Tag element = (Tag) v;
 							int decomposed = 0;
 							while (decomposed < finalDecompositions) {
 								element = FormatUtils.decompose(element);
@@ -117,15 +119,15 @@ public class ComponentTypeLoader extends JsonDataLoader implements IdentifiableR
 				}
 			}
 			SwitchyComponentType.TextProvider<T> finalProvider = provider;
-			SwitchyComponentType.TextProvider<T> prefixedPreviewer = (server, v) -> Text.empty().append(Text.literal(Objects.requireNonNullElse(type.prefix, "")).formatted(Formatting.GRAY)).append(finalProvider.toText(server, v));
-			NbtPathArgumentType.NbtPath path = NbtPathArgumentType.nbtPath().parse(new StringReader(type.path));
+			SwitchyComponentType.TextProvider<T> prefixedPreviewer = (server, v) -> Component.empty().append(Component.literal(Objects.requireNonNullElse(type.prefix, "")).withStyle(ChatFormatting.GRAY)).append(finalProvider.toText(server, v));
+			NbtPathArgument.NbtPath path = NbtPathArgument.nbtPath().parse(new StringReader(type.path));
 			SwitchyComponentType.EmptyChecker<T> finalChecker = checker;
 			types.register(id, codec, b -> b
 				.nbtSwitcher(path)
 				.textProvider(prefixedPreviewer)
 				.argumentEditor(editor)
 				.emptyChecker(finalChecker)
-				.group(type.group == null ? null : Identifier.tryParse(type.group))
+				.group(type.group == null ? null : ResourceLocation.tryParse(type.group))
 				.hidden(type.hidden != null && type.hidden)
 				.importable(type.importable != null && type.importable)
 				.previewPriority(type.priority == null ? 0 : type.priority)
@@ -137,7 +139,7 @@ public class ComponentTypeLoader extends JsonDataLoader implements IdentifiableR
 	}
 
 	@Override
-	public Identifier getFabricId() {
+	public ResourceLocation getFabricId() {
 		return Switchy.id(PATH);
 	}
 }

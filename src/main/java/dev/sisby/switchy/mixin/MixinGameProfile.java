@@ -4,11 +4,12 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import com.google.common.collect.HashMultimap;
 import dev.sisby.switchy.data.SwitchyComponentType;
 import dev.sisby.switchy.data.SwitchyComponentTypes;
 import dev.sisby.switchy.data.SwitchyProfile;
 import dev.sisby.switchy.duck.SwitchyGameProfile;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -26,16 +27,16 @@ public class MixinGameProfile implements SwitchyGameProfile {
 		switchy$sayProfile = profile;
 	}
 
-	@ModifyReturnValue(method = "getProperties", at = @At("RETURN"))
+	@ModifyReturnValue(method = "properties", at = @At("RETURN"))
 	private PropertyMap overrideSkinDuringSayForBridges(PropertyMap original) {
 		if (switchy$sayProfile != null && SwitchyComponentTypes.instance() != null) {
-			SwitchyComponentType<NbtCompound> skin = (SwitchyComponentType<NbtCompound>) SwitchyComponentTypes.instance().get(SwitchyComponentTypes.TAILOR_SKIN);
+			SwitchyComponentType<CompoundTag> skin = (SwitchyComponentType<CompoundTag>) SwitchyComponentTypes.instance().get(SwitchyComponentTypes.TAILOR_SKIN);
 			if (skin != null && switchy$sayProfile.contains(skin)) {
-				NbtCompound compound = switchy$sayProfile.get(skin);
-				PropertyMap newMap = new PropertyMap();
-				newMap.putAll(original);
-				newMap.removeAll("textures");
-				newMap.put("textures", new Property("textures", compound.getString("value"), compound.getString("signature")));
+				CompoundTag compound = switchy$sayProfile.get(skin);
+				HashMultimap<String, Property> entries = HashMultimap.create(original);
+				entries.removeAll("textures");
+				entries.put("textures", new Property("textures", compound.getStringOr("value", ""), compound.getStringOr("signature", "")));
+				PropertyMap newMap = new PropertyMap(entries);
 				return newMap;
 			}
 		}

@@ -21,12 +21,12 @@ dependencies {
 	include libs.kaleidoConfig
 
 	minecraft libs.mc
-	mappings variantOf(libs.yarn) { classifier "v2" }
+	mappings loom.officialMojangMappings()
 
-	modCompileOnly "eu.pb4:placeholder-api:2.4.2+1.21"
-	modCompileOnly "eu.pb4:player-data-api:0.6.0+1.21"
-	modCompileOnly "maven.modrinth:styled-chat:4e1xZSk3"
-	modCompileOnly "maven.modrinth:styled-nicknames:U9pXTyh2"
+	modCompileOnly "eu.pb4:placeholder-api:2.8.2+1.21.10"
+	modCompileOnly "eu.pb4:player-data-api:0.9.0+1.21.9"
+	modCompileOnly "maven.modrinth:styled-chat:ub8BCtuy"
+	modCompileOnly "maven.modrinth:styled-nicknames:ij3pwYQ7"
 
 	modImplementation libs.fl
 	modImplementation libs.fapi

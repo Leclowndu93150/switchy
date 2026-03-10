@@ -1,0 +1,8 @@
+{
+	"enabled": true,
+	"codec": "nbt",
+	"path": "equipment",
+	"group": "inventory",
+	"hidden": true,
+	"default": "$copy"
+}
